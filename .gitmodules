@@ -1,0 +1,9 @@
+[submodule "backend"]
+	path = backend
+	url = https://github.com/limnova/lim-tools-backend.git
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/limnova/lim-tools-frontend.git
+[submodule "solution-designs"]
+	path = solution-designs
+	url = https://github.com/limnova/lim-tools-solution-designs.git

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PostgreSQL 查询与索引审查"
+  short_description: "根据 PostgreSQL 执行计划审查 SQL、分页、连接池与索引设计"
+  default_prompt: "使用 $supabase-postgres-best-practices 评估项目分页查询是否需要增加索引，并给出验证依据。"

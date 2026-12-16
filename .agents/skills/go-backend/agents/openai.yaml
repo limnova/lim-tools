@@ -1,0 +1,4 @@
+interface:
+  display_name: "Go 后端开发与架构检查"
+  short_description: "开发和审查 Go 业务模块、Gin 接口与中间件，验证依赖方向、OpenAPI 和并发行为"
+  default_prompt: "使用 $go-backend 审查 projects 的 Gin 接口、OpenAPI 和依赖边界，验证请求校验、错误响应和并发更新。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PostgreSQL 迁移演练"
+  short_description: "设计和审查 Goose 迁移，在临时 PostgreSQL 实例验证升级和回退"
+  default_prompt: "使用 $pg-migrations 检查现有迁移的锁风险，在一次性 PostgreSQL 实例中验证迁移和回退。"
