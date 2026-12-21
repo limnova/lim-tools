@@ -2,6 +2,19 @@
 
 [frontend](frontend/) 是 Vite + Ant Design 前端，通过 `/api` 访问 [backend](backend/) 的 Go 服务。[solution-designs](solution-designs/) 是独立的 Next.js 示例站，可单独运行。
 
+## 体验个人工作区
+
+工具平台采用一个所有者管理全部项目的模式，朋友仅可查看或编辑获邀项目。项目管理包含列表、网格、分页、本页搜索、星标、最近访问和版本冲突检查。
+
+本机装有 Node.js 22.22+、Bash 4.3+、Go 1.26.10+ 和 PostgreSQL 服务端工具时，可在根目录运行以下命令。
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run demo
+```
+
+打开[本地演示](http://127.0.0.1:5187/)，以所有者身份创建项目，在详情页点击「分享项目」，用另一个窗口以朋友身份接受邀请。演示使用临时签名会话和隔离数据库，按 Ctrl+C 清理。详细流程和正式配置见[前端指南](frontend/README.md)。
+
 ## 架构与开发技能
 
 [架构指南](ARCHITECTURE.md) 说明模块边界、如何扩展业务、参考过的开源项目及选型依据。[AGENTS.md](AGENTS.md) 是仓库内的协作入口。三个子项目通过相对链接复用根目录的 [.agents/skills/](.agents/skills/README.md)。从 lim-tools 或任一子项目根目录启动 Codex，可用以下提示调用项目技能。
@@ -18,11 +31,12 @@
 
 [backend/](backend/) 使用 Go、Gin 和 PostgreSQL。业务按模块划分，可从 [projects 示例](backend/internal/modules/projects/) 开始了解接口、业务规则和数据访问。
 
-本机已安装 PostgreSQL 服务端工具时，可从项目根目录运行以下命令。
+要保留数据，请先确定自己的 Clerk 用户 ID，并按[后端启动指南](backend/README.md)配置登录。本机已安装 PostgreSQL 服务端工具时，可从项目根目录运行以下命令。
 
 ```bash
 cd backend
 ./scripts/dev-db.sh start
+# 检查 backend/.env 中的目标库，补齐 Clerk 公钥、签发地址、所有者 ID 和前端来源
 go run ./cmd/migrate up
 go run ./cmd/api
 ```
@@ -33,7 +47,7 @@ go run ./cmd/api
 
 前端位于 [frontend/](frontend/)，使用 Vite、React、TypeScript 和 Ant Design。
 
-首次在项目根目录运行以下命令。
+首次使用自己的账号时，将 Clerk Publishable Key 填入 `frontend/.env.local` 的 `VITE_CLERK_PUBLISHABLE_KEY`，再在项目根目录运行以下命令。
 
 ```bash
 cd frontend
@@ -52,13 +66,7 @@ npm run dev
 
 应用入口为 [frontend/src/main.tsx](frontend/src/main.tsx)，其中已通过 `ConfigProvider` 将 Ant Design 组件语言设为简体中文。
 
-开发模式下可以在前端直接调用项目列表接口。
-
-```ts
-const response = await fetch('/api/v1/projects?limit=20')
-if (!response.ok) throw new Error(await response.text())
-const { items, nextAfter } = await response.json()
-```
+登录后的组件通过 [useSession](frontend/src/auth/session.ts) 获取 [API 客户端](frontend/src/projects/api.ts)，每次请求附带当前会话的 Bearer 令牌。Go 服务验证签名和来源，按项目校验权限。
 
 代理默认指向 `http://127.0.0.1:8080`。如需更换地址，启动 Vite 前设置环境变量 `REACT_DEMO_API_TARGET`。生产部署时需要由网关或反向代理转发 `/api`。
 

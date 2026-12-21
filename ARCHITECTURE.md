@@ -6,8 +6,9 @@
 
 ```mermaid
 flowchart LR
-  UI["React + Ant Design"] -->|"开发代理 /api"| HTTP["Gin + net/http"]
-  HTTP --> Handler["projects/httpapi"]
+  UI["React + Ant Design"] -->|"Clerk 会话令牌"| HTTP["Gin + net/http"]
+  HTTP --> Identity["/api/v1 会话校验"]
+  Identity --> Handler["projects/httpapi"]
   Handler --> Core["projects.Service"]
   Core --> Port["projects.Repository"]
   PG["projects/postgres"] -.->|实现| Port
@@ -16,7 +17,9 @@ flowchart LR
   Migrator["cmd/migrate + Goose"] -->|独立执行迁移| DB
 ```
 
-以修改项目为例，Gin 路由将请求交给项目接口，HTTP 层解析版本号，服务校验名称，仓储用同一条 SQL 比较版本并更新数据。重名和版本冲突都返回 409，前端通过 `type` 选择提示。可顺序阅读 [接口](backend/internal/modules/projects/httpapi/handler.go)、[业务规则](backend/internal/modules/projects/service.go)、[仓储](backend/internal/modules/projects/postgres/repository.go) 和 [并发测试](backend/tests/api/projects_test.go)。
+[登录中间件](backend/internal/app/session.go)通过 [identity](backend/internal/platform/identity/) 验证 Clerk 会话，将用户 ID 和配置决定的所有者状态保存在请求上下文。每个部署只有一个工作区。[项目模块](backend/internal/modules/projects/shares.go)管理邀请和访问权限，查询先按账号过滤再分页，领取时用一次条件更新绑定用户并清除邀请摘要。
+
+以修改项目为例，HTTP 层解析版本号，服务校验名称，仓储用同一条 SQL 检查编辑权限、比较版本并更新数据。重名和版本冲突都返回 409，前端通过 `type` 选择提示。可顺序阅读 [接口](backend/internal/modules/projects/httpapi/handler.go)、[业务规则](backend/internal/modules/projects/service.go)、[仓储](backend/internal/modules/projects/postgres/repository.go) 和 [并发测试](backend/tests/api/projects_test.go)。
 
 Gin 路由由 [internal/app](backend/internal/app/router.go) 组装。服务端沿用 `net/http` 生命周期和已有的请求日志、超时及异常恢复。[OpenAPI](backend/internal/app/openapi.yaml) 随二进制发布，修改接口时同步维护。路由与文档的方法和路径由[对照测试](backend/internal/app/docs_test.go)检查。
 

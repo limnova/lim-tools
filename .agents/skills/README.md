@@ -20,9 +20,6 @@
 | 工程质量 | [systematic-debugging](systematic-debugging/SKILL.md) | 复现问题、定位原因、验证修复 |
 | 架构 | [codebase-design](codebase-design/SKILL.md) | 模块边界、接口和依赖设计 |
 | 架构 | [improve-codebase-architecture](improve-codebase-architecture/SKILL.md) | 仅显式调用，扫描架构并生成可视化报告 |
-| 需求与计划 | [brainstorming](brainstorming/SKILL.md) | 讨论需求与方案取舍 |
-| 需求与计划 | [writing-plans](writing-plans/SKILL.md) | 拆解已确定的需求，编写实施与验证步骤 |
-| 需求与计划 | [review-plan-summary](review-plan-summary/SKILL.md) | 从已有方案提炼评审简版 |
 
 从 lim-tools 或任一子项目根目录启动 Codex，例如 `$go-backend 检查并发取消与测试覆盖`。技能更新后可新开会话刷新清单。在没有 Git 根目录的深层目录，可用 `codex -c 'project_root_markers=[".git","AGENTS.md"]'` 沿上级查找技能。
 
@@ -32,7 +29,7 @@
 
 - Go 与 PostgreSQL 基础资料见[架构指南](../../ARCHITECTURE.md#技能来源与维护)。Go 示例来自 zima-hr 项目中的 samber/cc-skills-golang（MIT），涵盖代码风格 1.3.0、并发 1.2.1、错误 1.3.1 和测试 1.4.0。
 - [Ant Design](ant-design/LICENSE)、网页性能（web-quality-skills 2.0，MIT）与 Next.js 验证和包体资料来自本机 novel-studio。
-- 需求讨论、计划与调试改编自本机 [Superpowers](../licenses/superpowers.txt)，评审简版参考本机个人技能。
+- 调试技能改编自本机 [Superpowers](../licenses/superpowers.txt)。
 
 从 solution-designs 引入的资料按以下上游版本维护。
 

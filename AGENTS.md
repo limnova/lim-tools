@@ -26,6 +26,5 @@
 
 ## 共用技能
 
-- 讨论需求使用 `brainstorming`，拆解实施步骤使用 `writing-plans`，整理已有方案的评审简版使用 `review-plan-summary`。
 - 检查改动范围与验收条件使用 `karpathy-guidelines`，审查可读性使用 `clean-code`，分步重构使用 `refactoring-patterns`，排查故障使用 `systematic-debugging`。
 - 跨模块接口设计使用 `codebase-design`。仅在用户显式调用 `improve-codebase-architecture` 时执行架构扫描。提交、推送和发布按用户授权执行。
