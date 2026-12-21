@@ -17,6 +17,7 @@
 | 工程质量 | [karpathy-guidelines](karpathy-guidelines/SKILL.md) | 检查改动范围、过度设计和验收条件 |
 | 工程质量 | [clean-code](clean-code/SKILL.md) | 审查命名、职责和代码可读性 |
 | 工程质量 | [refactoring-patterns](refactoring-patterns/SKILL.md) | 在保持行为的前提下分步重构 |
+| 跨栈一致性 | [cross-stack-consistency](cross-stack-consistency/SKILL.md) | 检查 Go、Vite React 和 Next.js 间的单一来源、错误码、校验、时区、权限和旧命名清理 |
 | 工程质量 | [systematic-debugging](systematic-debugging/SKILL.md) | 复现问题、定位原因、验证修复 |
 | 架构 | [codebase-design](codebase-design/SKILL.md) | 模块边界、接口和依赖设计 |
 | 架构 | [improve-codebase-architecture](improve-codebase-architecture/SKILL.md) | 仅显式调用，扫描架构并生成可视化报告 |
