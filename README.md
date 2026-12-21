@@ -2,19 +2,6 @@
 
 [frontend](frontend/) 是 Vite + Ant Design 前端，通过 `/api` 访问 [backend](backend/) 的 Go 服务。[solution-designs](solution-designs/) 是独立的 Next.js 示例站，可单独运行。
 
-## 体验个人工作区
-
-工具平台采用一个所有者管理全部项目的模式，朋友仅可查看或编辑获邀项目。项目管理包含列表、网格、分页、本页搜索、星标、最近访问和版本冲突检查。
-
-本机装有 Node.js 22.22+、Bash 4.3+、Go 1.26.10+ 和 PostgreSQL 服务端工具时，可在根目录运行以下命令。
-
-```bash
-npm --prefix frontend ci
-npm --prefix frontend run demo
-```
-
-打开[本地演示](http://127.0.0.1:5187/)，以所有者身份创建项目，在详情页点击「分享项目」，用另一个窗口以朋友身份接受邀请。演示使用临时签名会话和隔离数据库，按 Ctrl+C 清理。详细流程和正式配置见[前端指南](frontend/README.md)。
-
 ## 架构与开发技能
 
 [架构指南](ARCHITECTURE.md) 说明模块边界、如何扩展业务、参考过的开源项目及选型依据。[AGENTS.md](AGENTS.md) 是仓库内的协作入口。三个子项目通过相对链接复用根目录的 [.agents/skills/](.agents/skills/README.md)。从 lim-tools 或任一子项目根目录启动 Codex，可用以下提示调用项目技能。
