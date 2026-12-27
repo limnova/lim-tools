@@ -88,6 +88,9 @@ jobs:
   deploy:
     needs: [workspace, example]
     if: github.repository == 'limnova/lim-tools' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      actions: read
+      contents: read
     environment: production
     concurrency:
       group: lim-tools-production
@@ -95,21 +98,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: lim-tools-*
-          merge-multiple: true
-          path: release
-      - name: Package verified outputs and check main
+      - name: Prepare short-lived download links for this run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tar -czf "$RUNNER_TEMP/release.tgz" -C release bin workspace blueprint
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ "$GITHUB_SHA" != "$latest" ]]; then
-            echo "::error::This revision is no longer the head of main."
-            exit 1
-          fi
+          umask 077
+          node --input-type=module > "$RUNNER_TEMP/manifest.json" <<'JS'
+          const {GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA, GH_TOKEN} = process.env
+          async function api(path, status = 200) {
+            const res = await fetch("https://api.github.com/repos/" + GITHUB_REPOSITORY + path, {
+              headers: {Authorization: "Bearer " + GH_TOKEN}, redirect: "manual"
+            })
+            if (res.status !== status) throw new Error(path + " returned " + res.status)
+            return res
+          }
+          const head = await (await api("/commits/main")).json()
+          if (head.sha !== GITHUB_SHA) throw new Error("This revision is no longer the head of main")
+          const {artifacts} = await (await api("/actions/runs/" + GITHUB_RUN_ID + "/artifacts")).json()
+          const files = []
+          for (const name of ["lim-tools-core", "lim-tools-example"]) {
+            const matches = artifacts.filter(a => a.name === name && !a.expired)
+            if (matches.length !== 1) throw new Error("Expected exactly one artifact: " + name)
+            const {id, digest, size_in_bytes} = matches[0]
+            const response = await api("/actions/artifacts/" + id + "/zip", 302)
+            files.push({url: response.headers.get("location"), digest, size: size_in_bytes})
+          }
+          console.log(JSON.stringify({sha: GITHUB_SHA, files}))
+          JS
       - name: Send to restricted deployment command
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -119,12 +134,10 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           umask 077
-          trap 'rm -f deploy_key deploy_hosts' EXIT
+          trap 'rm -f deploy_key deploy_hosts manifest.json' EXIT
           printf '%s\n' "$DEPLOY_KEY" > deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > deploy_hosts
           unset DEPLOY_KEY DEPLOY_KNOWN_HOSTS
-          digest=$(sha256sum release.tgz | cut -d' ' -f1)
-          { printf '%s %s\n' "$GITHUB_SHA" "$digest"; cat release.tgz; } |
-            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o UserKnownHostsFile=deploy_hosts -o ConnectTimeout=20 -o ConnectionAttempts=3 \
-              -o ServerAliveInterval=20 -o ServerAliveCountMax=5 -i deploy_key "limdeploy@$DEPLOY_HOST"
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile=deploy_hosts -o ConnectTimeout=20 -o ConnectionAttempts=3 \
+            -o ServerAliveInterval=20 -o ServerAliveCountMax=5 -i deploy_key "limdeploy@$DEPLOY_HOST" < manifest.json
