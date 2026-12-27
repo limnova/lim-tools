@@ -1,0 +1,130 @@
+name: Lim Tools CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: go run .agents/skills/go-backend/scripts/check-boundaries.go
+      - name: Test backend and migrations with disposable PostgreSQL
+        working-directory: backend
+        run: |
+          go vet ./...
+          export XDG_DATA_HOME="$RUNNER_TEMP/lim-tools-tests"
+          ./scripts/dev-db.sh start > /dev/null
+          trap './scripts/dev-db.sh stop' EXIT
+          ./scripts/dev-db.sh test
+          go run ./cmd/migrate up
+          go run ./cmd/migrate status
+      - name: Frontend checks and integration tests with the real API
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npx playwright install --with-deps chromium
+          PLAYWRIGHT_PRODUCTION=1 npm run test:e2e
+      - name: Build application without production credentials
+        run: |
+          mkdir -p release/bin
+          (cd backend && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../release/bin/ ./cmd/api ./cmd/migrate)
+          VITE_CLERK_PUBLISHABLE_KEY=__LIM_TOOLS_CLERK_KEY__ npm --prefix frontend run build
+          grep -qF '__LIM_TOOLS_CLERK_KEY__' frontend/dist/assets/*.js
+          mv frontend/dist release/workspace
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: lim-tools-core
+          path: release/
+          retention-days: 2
+          overwrite: true
+          if-no-files-found: error
+
+  example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm install --global "$(node -p 'require("./solution-designs/package.json").packageManager')"
+      - run: bash scripts/build-example.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: lim-tools-example
+          path: release/
+          retention-days: 2
+          overwrite: true
+          if-no-files-found: error
+
+  deploy:
+    needs: [workspace, example]
+    if: github.repository == 'limnova/lim-tools' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment: production
+    concurrency:
+      group: lim-tools-production
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lim-tools-*
+          merge-multiple: true
+          path: release
+      - name: Package verified outputs and check main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf "$RUNNER_TEMP/release.tgz" -C release bin workspace blueprint
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$GITHUB_SHA" != "$latest" ]]; then
+            echo "::error::This revision is no longer the head of main."
+            exit 1
+          fi
+      - name: Send to restricted deployment command
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          trap 'rm -f deploy_key deploy_hosts' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > deploy_hosts
+          unset DEPLOY_KEY DEPLOY_KNOWN_HOSTS
+          digest=$(sha256sum release.tgz | cut -d' ' -f1)
+          { printf '%s %s\n' "$GITHUB_SHA" "$digest"; cat release.tgz; } |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile=deploy_hosts -o ConnectTimeout=20 -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=20 -o ServerAliveCountMax=5 -i deploy_key "limdeploy@$DEPLOY_HOST"

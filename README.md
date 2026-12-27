@@ -14,6 +14,16 @@
 | [PG 迁移](.agents/skills/pg-migrations/SKILL.md) | `$pg-migrations 审查待发布的迁移，在一次性实例演练升级和回退` |
 | [PG 查询与索引](.agents/skills/supabase-postgres-best-practices/SKILL.md) | `$supabase-postgres-best-practices 分析项目分页查询是否还需要新索引` |
 
+## CI 和发布
+
+前端、后端、示例站各自检查发往 `main` 的提交和拉取请求。单独推送子仓库不会部署。主仓库的 [Lim Tools CI/CD](https://github.com/limnova/lim-tools/actions/workflows/release.yml) 检出三个子模块记录的提交，运行数据库、迁移、浏览器测试和构建。拉取请求只检查，主仓库 `main` 检查通过后自动发布。
+
+1. 先在变更的子仓库提交并推送，确认其 CI 通过。
+2. 在主仓库用 `git diff --submodule=log` 核对版本，只暂存本次需要更新的子模块指针。例如更新前端时执行 `git add frontend`，再提交并推送主仓库。
+3. 在 Actions 页的 `deploy` 任务查看发布结果。需要重发当前版本时选择 **Run workflow** 并使用 `main`。要发布旧版本，请回退主仓库中的子模块指针并重新走检查。
+
+示例站在临时副本中导出，开发配置保持不变。服务器在迁移前备份数据库，并在切换后检查私有工作区、API 和公开页面。若健康检查失败，自动恢复上一版应用。数据库不会自动执行 `down`，请保持迁移向后兼容。
+
 ## 后端
 
 [backend/](backend/) 使用 Go、Gin 和 PostgreSQL。业务按模块划分，可从 [projects 示例](backend/internal/modules/projects/) 开始了解接口、业务规则和数据访问。
