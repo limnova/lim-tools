@@ -1,6 +1,6 @@
 # lim-tools 协作入口
 
-从下列入口确认目标。路径相对 lim-tools 根目录。三个子项目的 `.agents` 都是指向根目录的相对链接。在 [.agents/skills](.agents/skills/README.md) 维护一份技能和配套资料，按任务选择所需技能。
+从下列入口确认目标。路径相对 lim-tools 根目录。在 [.agents/skills](.agents/skills/README.md) 维护一份技能和配套资料，按任务选择所需技能。
 
 ## 前端
 

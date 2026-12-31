@@ -4,7 +4,7 @@
 
 ## 架构与开发技能
 
-[架构指南](ARCHITECTURE.md) 说明模块边界、如何扩展业务、参考过的开源项目及选型依据。[AGENTS.md](AGENTS.md) 是仓库内的协作入口。三个子项目通过相对链接复用根目录的 [.agents/skills/](.agents/skills/README.md)。从 lim-tools 或任一子项目根目录启动 Codex，可用以下提示调用项目技能。
+[架构指南](ARCHITECTURE.md) 说明模块边界、如何扩展业务、参考过的开源项目及选型依据。[AGENTS.md](AGENTS.md) 是仓库内的协作入口。项目技能统一存放在根目录的 [.agents/skills/](.agents/skills/README.md)。从 lim-tools 根目录启动 Codex，可用以下提示调用项目技能。
 
 | 技能 | 调用示例 |
 | --- | --- |
@@ -71,4 +71,4 @@ npm run dev
 
 在 [solution-designs](solution-designs/README.md) 目录中使用 pnpm。首次运行先执行 `pnpm install --frozen-lockfile`，再执行 `pnpm dev`。页面使用本地静态内容，无需启动 Go 或数据库。
 
-父目录下的共享技能独立于该子仓库。仅克隆子仓库时可按应用自身的 AGENTS.md 开发。若要恢复工作区共享入口，确认父目录有 `.agents/skills` 且子目录没有同名文件，再从 lim-tools 运行 `ln -s ../.agents solution-designs/.agents`。
+共享技能只存放在 lim-tools 根目录，子项目中不保留 `.agents` 链接。仅克隆子仓库或从子项目目录启动时，按应用自身的 AGENTS.md 和本地文档开发。

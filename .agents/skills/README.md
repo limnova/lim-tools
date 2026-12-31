@@ -1,6 +1,6 @@
 # lim-tools 项目技能
 
-三个子项目通过 `.agents -> ../.agents` 共享下列技能。开发与验证约定见 [AGENTS.md](../../AGENTS.md)。
+技能统一存放在 lim-tools 根目录 `.agents/skills/`，从根目录启动时读取。开发与验证约定见 [AGENTS.md](../../AGENTS.md)。
 
 | 适用范围 | 技能 | 使用场景 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 | 架构 | [codebase-design](codebase-design/SKILL.md) | 模块边界、接口和依赖设计 |
 | 架构 | [improve-codebase-architecture](improve-codebase-architecture/SKILL.md) | 仅显式调用，扫描架构并生成可视化报告 |
 
-从 lim-tools 或任一子项目根目录启动 Codex，例如 `$go-backend 检查并发取消与测试覆盖`。技能更新后可新开会话刷新清单。在没有 Git 根目录的深层目录，可用 `codex -c 'project_root_markers=[".git","AGENTS.md"]'` 沿上级查找技能。
+从 lim-tools 根目录启动 Codex，例如 `$go-backend 检查并发取消与测试覆盖`。技能更新后可新开会话刷新清单。在没有 Git 根目录的深层目录，可用 `codex -c 'project_root_markers=[".git","AGENTS.md"]'` 沿上级查找技能。
 
 ## 来源与维护
 
